@@ -31,6 +31,15 @@ function gaugeSvg(pct) {
 }
 /** Minimal pesanan selesai sebelum persentase tepat waktu ditampilkan (1 dari 1 = 100% menyesatkan). */
 const ONTIME_MIN = 5;
+/** HP: ringkasan tenggat satu baris, sekaligus jalan pintas ke papan Produksi (tidak ada di menu bawah). */
+function deadlineLine(V) {
+  if (!V.active.length) return '';
+  const work = V.active.filter(o => !o.ready), late = work.filter(o => o.days < 0).length;
+  const pcs = work.filter(o => o.days >= 0 && o.days < 7).reduce((a, o) => a + o.pcs, 0);
+  return '<a class="banner slim plain only-mob" href="#/produksi"><span class="icon-box sm">' + ic('calendar-clock', 'ico-sm') + '</span>' +
+    '<div class="grow">' + (pcs ? '<b>' + fmt.num(pcs) + ' pcs ' + (late ? '' : 'harus selesai ') + 'minggu ini</b>' : late ? '' : '<b>Tidak ada tenggat minggu ini</b>') +
+    (late ? '<span class="danger semi">' + late + ' lewat tenggat</span>' : '') + '</div>' + ic('chevron-right', 'ico-sm') + '</a>';
+}
 /** Beban tenggat: pcs yang harus selesai per hari, 7 hari ke depan + yang sudah lewat. */
 function deadlineLoad(V) {
   const t = today(), work = V.active.filter(o => !o.ready);
@@ -58,9 +67,8 @@ registerPage('beranda', {
   title: 'Beranda',
   render(el) {
     if (needData(el)) return;
-    const V = Data.view(), me = Session.me || {}, owner = Session.owner, t = today();
+    const V = Data.view(), owner = Session.owner, t = today();
     const unpaidSum = V.unpaid.reduce((a, o) => a + o.sisa, 0);
-    const nearDue = V.unpaid.filter(o => !o.done).map(o => o.days).sort((a, b) => a - b)[0];
     const ready = V.active.filter(o => o.ready);
     const nearDeadline = V.active.filter(o => !o.ready && o.days <= 3).length;
     const ym = t.slice(0, 7), prevYm = addDays(ym + '-01', -1).slice(0, 7);
@@ -78,14 +86,12 @@ registerPage('beranda', {
     el.innerHTML =
       pageHead('Beranda', 'Pantau pesanan, tagihan, dan tahap produksi hari ini.',
         '<button class="btn btn-ghost" data-act="bayar">' + ic('wallet') + 'Terima Bayaran</button><a class="btn btn-primary" href="#/pesanan-baru">' + ic('plus') + 'Catat Pesanan</a>') +
-      // ---- HP: sapaan + tombol besar
+      // ---- HP: tombol utama + tagihan (sapaan & tanggal sengaja tidak ada: nama usaha sudah di header)
       '<div class="only-mob stack">' +
-        '<div class="row-between"><span class="pill st-diterima">' + ic('calendar', 'ico-sm') + esc(fmt.dateLong(t)) + '</span></div>' +
-        '<div><h1 class="h-hero">' + esc(greeting()) + ', ' + esc((me.nama || '').split(' ')[0]) + '</h1><p class="small muted">' + esc(V.settings.nama_usaha || '') + ' · ' + (owner ? 'Pemilik' : 'Admin') + '</p></div>' +
-        '<div class="cta-grid"><a class="cta primary" href="#/pesanan-baru"><div class="row-between"><span class="ci">' + ic('plus') + '</span>' + ic('arrow-up-right', 'ico-sm') + '</div><div><b>Catat Pesanan</b><span>Buat pesanan baru</span></div></a>' +
-        '<button class="cta" data-act="bayar"><div class="row-between" style="width:100%"><span class="ci">' + ic('wallet') + '</span>' + ic('arrow-up-right', 'ico-sm') + '</div><div><b>Terima Bayaran</b><span>Uang muka / pelunasan</span></div></button></div>' +
-        '<a class="card card-pad" href="#/pesanan?f=belum" style="color:inherit"><div class="row-between"><span class="row small semi muted"><span class="icon-box sm red">' + ic('receipt', 'ico-sm') + '</span>Belum dibayar</span><span class="small semi" style="color:var(--pri)">Lihat tagihan →</span></div>' +
-        '<div class="money-xl mt12">' + fmt.rp(unpaidSum) + '</div><div class="small muted mt8">dari ' + V.unpaid.length + ' pesanan' + (nearDue != null ? ' · tenggat terdekat ' + (nearDue < 0 ? 'sudah lewat ' + (-nearDue) + ' hari' : nearDue === 0 ? 'hari ini' : nearDue + ' hari lagi') : '') + '</div></a>' +
+        '<div class="cta-grid"><a class="cta primary" href="#/pesanan-baru">' + ic('plus') + '<b>Catat Pesanan</b></a>' +
+        '<button class="cta" data-act="bayar">' + ic('wallet') + '<b>Terima Bayaran</b></button></div>' +
+        '<a class="card card-pad" href="#/pesanan?f=belum" style="color:inherit"><div class="row-between"><span class="small semi muted">Belum dibayar</span><span class="small semi" style="color:var(--pri)">Lihat tagihan →</span></div>' +
+        '<div class="money-xl mt8">' + fmt.rp(unpaidSum) + '</div><div class="small muted">dari ' + V.unpaid.length + ' pesanan</div></a>' +
       '</div>' +
       // ---- Desktop: kartu angka
       '<div class="kpi-grid only-desk grid">' +
@@ -101,16 +107,17 @@ registerPage('beranda', {
       '<div class="stack mt12">' +
         // pertama kali pakai: data usaha masih bawaan → nota ke pelanggan akan tertulis 'Konveksi Saya'
         (owner && (!V.settings.nama_usaha || V.settings.nama_usaha === 'Konveksi Saya' || !V.settings.wa) ? '<a class="banner amber" href="#/atur/usaha" style="color:inherit"><span class="icon-box sm amber">' + ic('store', 'ico-sm') + '</span><div class="grow"><b>Lengkapi data usaha dulu</b><span>Nama usaha, no. WA, alamat, dan rekening ini tercetak di nota untuk pelanggan.</span></div><span class="btn btn-sm btn-ghost">Isi</span></a>' : '') +
-        (ready.length ? '<a class="banner green" href="#/produksi?tahap=' + V.readyStage + '" style="color:inherit"><span class="icon-box sm green">' + ic('circle-check', 'ico-sm') + '</span><div class="grow"><b>' + ready.length + ' pesanan siap diambil</b><span>' + esc(ready.slice(0, 2).map(o => o.cust.nama).join(', ')) + (ready.length > 2 ? ', …' : '') + '</span></div><span class="btn btn-sm btn-ghost">Lihat</span></a>' : '') +
-        (V.lowStock.length ? '<a class="banner amber" href="#/stok" style="color:inherit"><span class="icon-box sm amber">' + ic('triangle-alert', 'ico-sm') + '</span><div class="grow"><b>Stok bahan hampir habis</b><span class="ellipsis">' + esc(V.lowStock.map(b => b.nama + ' sisa ' + fmt.dec(b.stok) + ' ' + b.satuan).join(' · ')) + '</span></div><span class="btn btn-sm btn-ghost">Lihat</span></a>' : '') +
+        (ready.length ? '<a class="banner slim green" href="#/produksi?tahap=' + V.readyStage + '" style="color:inherit"><span class="icon-box sm green">' + ic('circle-check', 'ico-sm') + '</span><div class="grow"><b>' + ready.length + ' pesanan siap diambil</b><span>' + esc(ready.slice(0, 2).map(o => o.cust.nama).join(', ')) + (ready.length > 2 ? ', …' : '') + '</span></div><span class="btn btn-sm btn-ghost only-desk">Lihat</span><i class="go only-mob">' + ic('chevron-right', 'ico-sm') + '</i></a>' : '') +
+        (V.lowStock.length ? '<a class="banner slim amber" href="#/stok" style="color:inherit"><span class="icon-box sm amber">' + ic('triangle-alert', 'ico-sm') + '</span><div class="grow"><b>Stok menipis</b><span class="ellipsis">' + esc(V.lowStock.map(b => b.nama + ' sisa ' + fmt.dec(b.stok) + ' ' + b.satuan).join(' · ')) + '</span></div><span class="btn btn-sm btn-ghost only-desk">Lihat</span><i class="go only-mob">' + ic('chevron-right', 'ico-sm') + '</i></a>' : '') +
+        deadlineLine(V) +
       '</div>' +
-      // ---- grafik + tahap
-      '<div class="dash-grid mt16"><div class="stack">' +
+      // ---- Desktop: grafik + tahap (di HP diganti deadlineLine)
+      '<div class="dash-grid only-desk mt16"><div class="stack">' +
         deadlineLoad(V) +
         '<div class="card"><div class="card-head"><h3>Pesanan per tahap</h3><a class="small semi" href="#/produksi">' + V.active.length + ' aktif · Papan →</a></div><div class="card-body"><div class="stage-tiles">' +
           stageCounts.map(x => '<a class="stage-tile st-' + x.s.kode + '" href="#/produksi?tahap=' + x.s.kode + '"><span>' + esc(STAGE_SHORT[x.s.kode] || x.s.nama) + '</span><b>' + x.n + '</b><small>' + (x.pcs ? fmt.num(x.pcs) + ' pcs' : 'pesanan') + '</small></a>').join('') +
         '</div></div></div>' +
-      '</div><div class="stack only-desk flex" style="flex-direction:column">' +
+      '</div><div class="stack">' +
         '<div class="card"><div class="card-head"><h3>Selesai tepat waktu</h3></div><div class="card-body center">' + (otShow ? '<div class="gauge-wrap">' + gaugeSvg(ot.pct) + '</div><div class="small muted">' + ot.ok + ' dari ' + ot.total + ' pesanan selesai sebelum tenggat</div>' : '<div class="small muted" style="padding:12px 0">Angka muncul setelah ' + ONTIME_MIN + ' pesanan selesai.<br>Sekarang baru ' + ot.total + ' pesanan.</div>') + '</div></div>' +
         '<div class="card"><div class="card-head"><h3>Stok bahan</h3><a class="small semi" href="#/stok">Semua →</a></div>' +
           (V.materials.length ? '<div class="list">' + V.materials.slice().sort((a, b) => (a.stok / (a.minimum || 1)) - (b.stok / (b.minimum || 1))).slice(0, 4).map(b => '<a class="li" href="#/stok"><div class="grow"><div class="semi ellipsis">' + esc(b.nama) + '</div><div class="small muted">min. ' + fmt.dec(b.minimum) + ' ' + esc(b.satuan) + '</div></div><span class="pill ' + (b.stok <= b.minimum ? 'pay-belum_bayar' : 'pay-lunas') + ' num">' + fmt.dec(b.stok) + ' ' + esc(b.satuan) + '</span></a>').join('') + '</div>'
@@ -123,8 +130,6 @@ registerPage('beranda', {
         todo.slice(0, 10).map(o => '<tr data-href="#/pesanan/' + o.id + '"><td class="semi nowrap ' + (o.dl.tone === 'late' ? 'late' : '') + '">' + esc(o.no_nota) + '</td><td><div class="semi">' + esc(o.cust.nama) + '</div><div class="small muted ellipsis" style="max-width:260px">' + esc(o.summary) + '</div></td><td class="r num">' + fmt.num(o.pcs) + '</td><td>' + UI.stage(o.tahap) + '</td><td>' + UI.pay(o.status_bayar) + '</td><td class="r num semi ' + (o.sisa > 0 ? 'danger' : 'success') + '">' + fmt.rp(o.sisa) + '</td><td>' + UI.dl(o) + '</td></tr>').join('') +
         '</tbody></table></div></div>'
         : '<div class="card">' + (V.orders.length ? UI.empty('party-popper', 'Tidak ada pekerjaan tertunda', 'Semua pesanan sudah selesai. Catat pesanan baru untuk memulai.', '<a class="btn btn-primary mt16" href="#/pesanan-baru">' + ic('plus') + 'Catat Pesanan</a>') : UI.empty('clipboard-list', 'Belum ada pesanan', 'Mulai dengan mencatat pesanan pertama. Pelanggan baru bisa ditambahkan langsung di form pesanan.', '<a class="btn btn-primary mt16" href="#/pesanan-baru">' + ic('plus') + 'Catat pesanan pertama</a>')) + '</div>') +
-      // ---- HP: tepat waktu
-      (otShow ? '<a class="banner only-mob mt16" href="#/laporan" style="background:var(--soft-blue);border-color:var(--pri-tint);color:inherit"><span class="icon-box sm">' + ic('award', 'ico-sm') + '</span><div class="grow"><b>Tepat waktu ' + ot.pct + '%</b><span>' + ot.ok + ' dari ' + ot.total + ' pesanan selesai sebelum tenggat</span></div></a>' : '') +
       '<div style="height:8px"></div>';
     el.onclick = e => {
       const a = e.target.closest('[data-act]');

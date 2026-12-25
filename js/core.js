@@ -8,7 +8,7 @@
 'use strict';
 
 const CFG = Object.assign({ API_URL: '', APP_NAME: 'Si-MAKO' }, window.SIMAKO_CONFIG || {});
-const APP_VER = '1.0.6';
+const APP_VER = '1.0.7';
 /** Kontak dukungan yang tampil di kartu "Tentang Si-MAKO" (menu Lainnya). Isi wa dengan format 62812xxxxxxx. */
 const SUPPORT = { nama: 'Kang Aab', wa: '6285353204890' };
 const API_CONTRACT = 'simako-api/1';   // harus sama dengan API_CONTRACT di backend 00_Config.gs
@@ -60,7 +60,6 @@ function bindQtyHint(input, hint, unit) {
   const f = () => { const n = parseQty(input.value); hint.textContent = input.value.trim() ? 'Akan disimpan: ' + fmt.dec(n) + ' ' + (typeof unit === 'function' ? unit() : unit || '') : base; };
   input.addEventListener('input', f);
 }
-function greeting() { const h = +jkParts().hour; return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
 
 /* ---------------- penyimpanan perangkat ---------------- */
 const IDB = {

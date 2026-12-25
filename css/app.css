@@ -275,19 +275,16 @@ body.modal-open { overflow: hidden; }
 /* ---------- beranda ---------- */
 .hello { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cta { min-height: 112px; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; border: 1px solid var(--line); background: #fff; color: var(--tx); box-shadow: var(--sh1); }
-.cta .ci { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--pri-soft); color: var(--pri); }
-.cta b { font-size: 16px; font-weight: 700; display: block; line-height: 1.25; }
-.cta span { font-size: 12px; color: var(--tx2); }
-.cta.primary { background: var(--pri); border-color: var(--pri); color: #fff; box-shadow: 0 8px 20px -8px rgba(var(--pri-rgb), .6); }
-.cta.primary .ci { background: rgba(255, 255, 255, .2); color: #fff; }
-.cta.primary span { color: rgba(255, 255, 255, .82); }
+.cta { min-height: 52px; border-radius: 14px; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: #fff; color: var(--tx); box-shadow: var(--sh1); }
+.cta b { font-size: 15px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.cta.primary { background: var(--pri); border-color: var(--pri); color: #fff; }
 .banner { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid; }
 .banner.green { background: var(--ok-soft); border-color: #A7F3D0; }
 .banner.amber { background: #FFFBEB; border-color: #FDE68A; }
 .banner.red { background: var(--bad-soft); border-color: #FECACA; }
 .banner b { font-size: 14px; display: block; }
 .banner span { font-size: 12px; color: var(--tx2); display: block; }
+.banner .icon-box { display: grid; } .banner .btn { display: inline-flex; }
 /* beban tenggat (Beranda) */
 .dl-chart { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; align-items: end; }
 .dl-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
@@ -384,6 +381,15 @@ details.fold[open] .fold-ico { transform: rotate(180deg); }
 /* only-mobile / only-desktop helpers */
 @media (max-width: 767.98px) {
   .only-desk { display: none !important; }
+  /* peringatan Beranda: satu baris tipis di HP */
+  .banner.slim { min-height: 46px; padding: 8px 12px; gap: 10px; }
+  .banner.slim .icon-box { width: 20px; height: 20px; background: none; }
+  .banner.slim .grow { display: flex; align-items: baseline; gap: 8px; }
+  .banner.slim b { white-space: nowrap; }
+  .banner.slim .grow span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .banner.slim .grow .danger { color: var(--bad); }
+  .banner.slim .go { display: flex; }
+  .banner.plain { background: #fff; border-color: var(--line); color: var(--tx); }
 }
 
 /* ============================================================
@@ -457,7 +463,7 @@ details.fold[open] .fold-ico { transform: rotate(180deg); }
   .grid-detail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 }
 @media (max-width: 380px) {
-  .cta { min-height: 100px; padding: 12px; } .cta b { font-size: 15px; }
+  .cta { padding: 12px 8px; gap: 6px; } .cta b { font-size: 14px; }
   .money-xl { font-size: 24px; }
   .choice-grid { gap: 6px; }
 }
